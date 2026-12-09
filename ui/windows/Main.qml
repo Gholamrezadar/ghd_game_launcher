@@ -7,7 +7,7 @@ import "../theme"
 
 ApplicationWindow {
     id: window
-    title: "GHD Launcher"
+    title: "GHD Launcher l"
     visible: true
     width: 1120
     height: 700
@@ -42,7 +42,7 @@ ApplicationWindow {
             // Switch between GridView and ListView
             Loader {
                 id: viewLoader
-                sourceComponent: gridViewComponent // GridView by default
+                sourceComponent: heatmapViewComponent // TEMP-VERIFY: was gridViewComponent
                 anchors.fill: parent
                 anchors.horizontalCenter: parent.horizontalCenter
             }
@@ -91,6 +91,41 @@ ApplicationWindow {
 
                     // List View Delegate
                     delegate: ListViewCard {}
+                }
+            }
+
+            // 3. Heatmap View Component
+            Component {
+                id: heatmapViewComponent
+
+                Item {
+                    property var heatmapYears: []
+                    property var heatmapData: gameManager?.getYearlyPlaytimeHeatmap(new Date().getFullYear())
+
+                    Component.onCompleted: {
+                        heatmapYears = gameManager?.getHeatmapYears() ?? []
+                    }
+
+                    // Refresh when games or sessions change
+                    Connections {
+                        target: gameManager
+                        function onGamesChanged() {
+                            heatmapYears = gameManager.getHeatmapYears()
+                            heatmapData = gameManager.getYearlyPlaytimeHeatmap(heatmap.year)
+                        }
+                    }
+
+                    GHHeatmap {
+                        id: heatmap
+                        anchors.top: parent.top
+                        anchors.topMargin: 16
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 220
+                        model: heatmapData
+                        years: heatmapYears
+                        onYearChanged: heatmapData = gameManager.getYearlyPlaytimeHeatmap(year)
+                    }
                 }
             }
 

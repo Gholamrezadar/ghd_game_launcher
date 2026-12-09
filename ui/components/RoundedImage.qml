@@ -18,6 +18,12 @@ Item {
 
     property real radius: 0
 
+    // Optional softening for small thumbnails (blurAmount 0 = off)
+    property real blurAmount: 0
+    property int  blurRadius: 6
+
+    property alias smooth: img.smooth
+
     implicitWidth: img.implicitWidth
     implicitHeight: img.implicitHeight
 
@@ -34,6 +40,9 @@ Item {
         source: img
         maskEnabled: true
         maskSource: mask
+        blurEnabled: root.blurAmount > 0
+        blur: root.blurAmount
+        blurMax: root.blurRadius
 
         // To fix the aliasing (src: https://forum.qt.io/topic/145956/rounded-image-in-qt6/10?_=1770808919853)
         maskThresholdMin: 0.5

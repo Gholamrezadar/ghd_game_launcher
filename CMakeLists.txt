@@ -73,6 +73,7 @@ qt_add_qml_module(GHD_Launcher
         ui/components/ListViewCard.qml
         ui/components/GHDChart.qml
         ui/components/SessionCard.qml
+        ui/components/GHHeatmap.qml
 
         # Singletons
         ui/theme/Theme.qml
@@ -84,10 +85,16 @@ qt_add_qml_module(GHD_Launcher
 
 )
 
-# Win32 application (GUI) instead of a console app
-set_target_properties(GHD_Launcher PROPERTIES
-    WIN32_EXECUTABLE TRUE
-)
+# Win32 application (GUI) instead of a console app.
+# GHD_CONSOLE_APP=ON (used by build.bat --debug) builds a console executable so
+# runtime/QML errors are written to stderr and visible in the terminal.
+option(GHD_CONSOLE_APP "Build a console app so runtime output is visible in the terminal" OFF)
+
+if(NOT GHD_CONSOLE_APP)
+    set_target_properties(GHD_Launcher PROPERTIES
+        WIN32_EXECUTABLE TRUE
+    )
+endif()
 
 # Link against dependencies
 target_link_libraries(GHD_Launcher

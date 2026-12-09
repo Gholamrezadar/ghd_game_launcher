@@ -44,6 +44,10 @@ public:
     QVariantList getPlaytimeChartData(const QString &gameName, int numberOfDays = 30) const override;
     QVariantList getPlaytimeChartDataFullHistory(const QString &gameName) const override;
 
+    // Yearly heatmap (all games)
+    QVariantList getYearlyPlaytimeHeatmap(int year) const override;
+    QVariantList getHeatmapYears() const override;
+
 private:
     QSqlDatabase m_db;
 

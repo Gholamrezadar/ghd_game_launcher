@@ -160,6 +160,22 @@ Rectangle {
                 }
             }
 
+            // Heatmap View Button
+            GHDToolButton {
+                toolTipText: viewLoader.sourceComponent === heatmapViewComponent ? "Grid View" : "Heatmap View"
+                iconName: "heatmap"
+                iconSource: "qrc:/icons/icon_calendar_3.svg"
+                iconColor: Theme.toolButtonIconColor
+                iconColorPressed: Theme.toolButtonPressedColor
+                iconColorHovered: Theme.toolButtonHoveredColor
+
+                onClicked: {
+                    viewLoader.sourceComponent
+                            = (viewLoader.sourceComponent
+                               === heatmapViewComponent) ? gridViewComponent : heatmapViewComponent
+                }
+            }
+
             // Add Button
             GHDToolButton {
                 toolTipText: "Add Game"

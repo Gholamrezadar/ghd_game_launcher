@@ -3,6 +3,7 @@
 #include <QSqlError>
 #include <QVariant>
 #include <QDebug>
+#include <algorithm>
 
 SQLiteRepository::SQLiteRepository(const QString &dbPath)
 {
@@ -371,6 +372,109 @@ QVariantList SQLiteRepository::getPlaytimeChartDataFullHistory(const QString &ga
     }
 
     return result;
+}
+
+QVariantList SQLiteRepository::getYearlyPlaytimeHeatmap(int year) const
+{
+    QVariantList result;
+
+    // Aggregate playtime per day per game for the given year (all games)
+    QSqlQuery query(m_db);
+    query.prepare(R"(
+        SELECT
+            date(s.start_time, 'unixepoch', 'localtime') as play_date,
+            g.name as game_name,
+            g.poster_url,
+            MIN(s.start_time) as first_start,
+            SUM(s.duration_sec) as total_seconds
+        FROM sessions s
+        JOIN games g ON g.id = s.game_id
+        WHERE s.duration_sec IS NOT NULL
+          AND date(s.start_time, 'unixepoch', 'localtime') BETWEEN ? AND ?
+        GROUP BY play_date, game_name
+        ORDER BY play_date ASC, total_seconds DESC
+    )");
+    query.addBindValue(QString("%1-01-01").arg(year));
+    query.addBindValue(QString("%1-12-31").arg(year));
+
+    if (!query.exec()) {
+        qCritical() << "Heatmap query failed:" << query.lastError().text();
+        return result;
+    }
+
+    // Rows arrive grouped by date; fold them into one entry per day
+    QString currentDate;
+    QVariantList currentGames;
+    qint64 currentTotalSec = 0;
+
+    while (query.next()) {
+        QString dateStr = query.value(0).toString();
+
+        if (!currentDate.isEmpty() && dateStr != currentDate) {
+            QDate d = QDate::fromString(currentDate, "yyyy-MM-dd");
+            QVariantMap day;
+            day["timestamp"] = QDateTime(d, QTime(0, 0), Qt::LocalTime);
+            day["totalHours"] = currentTotalSec / 3600.0;
+            day["games"] = currentGames;
+            result.append(day);
+
+            currentGames = QVariantList();
+            currentTotalSec = 0;
+        }
+
+        currentDate = dateStr;
+
+        QVariantMap gameEntry;
+        gameEntry["name"] = query.value(1).toString();
+        gameEntry["posterUrl"] = query.value(2).toString();
+        gameEntry["firstStartSec"] = query.value(3).toLongLong();
+        gameEntry["hours"] = query.value(4).toLongLong() / 3600.0;
+        currentGames.append(gameEntry);
+        currentTotalSec += query.value(4).toLongLong();
+    }
+
+    // Flush the last day
+    if (!currentDate.isEmpty()) {
+        QDate d = QDate::fromString(currentDate, "yyyy-MM-dd");
+        QVariantMap day;
+        day["timestamp"] = QDateTime(d, QTime(0, 0), Qt::LocalTime);
+        day["totalHours"] = currentTotalSec / 3600.0;
+        day["games"] = currentGames;
+        result.append(day);
+    }
+
+    return result;
+}
+
+QVariantList SQLiteRepository::getHeatmapYears() const
+{
+    QVariantList years;
+
+    QSqlQuery query(m_db);
+    query.prepare(R"(
+        SELECT DISTINCT strftime('%Y', date(start_time, 'unixepoch', 'localtime'))
+        FROM sessions
+        WHERE duration_sec IS NOT NULL
+        ORDER BY 1
+    )");
+
+    if (!query.exec()) {
+        qCritical() << "Heatmap years query failed:" << query.lastError().text();
+        return years;
+    }
+
+    while (query.next())
+        years.append(query.value(0).toInt());
+
+    // Always offer the current year, even if it has no sessions yet
+    int currentYear = QDate::currentDate().year();
+    if (!years.contains(currentYear))
+        years.append(currentYear);
+
+    std::sort(years.begin(), years.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toInt() < b.toInt();
+    });
+    return years;
 }
 
 QVariantList SQLiteRepository::getSessions(const QString &gameName) const {

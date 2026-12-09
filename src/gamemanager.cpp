@@ -347,6 +347,14 @@ QVariantList GameManager::getPlaytimeChartDataFullHistory(const QString &name) c
     return m_repository->getPlaytimeChartDataFullHistory(name);
 }
 
+QVariantList GameManager::getYearlyPlaytimeHeatmap(int year) const {
+    return m_repository->getYearlyPlaytimeHeatmap(year);
+}
+
+QVariantList GameManager::getHeatmapYears() const {
+    return m_repository->getHeatmapYears();
+}
+
 QVariantList GameManager::getGameSessions(const QString &name) const {
     if (!m_repository) {
         qWarning() << "GameManager::getGameSessions - Repository is null";

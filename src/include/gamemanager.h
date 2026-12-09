@@ -50,6 +50,8 @@ public:
 
     Q_INVOKABLE QVariantList getPlaytimeChartData(const QString &name, int numberOfDays = 30) const;
     Q_INVOKABLE QVariantList getPlaytimeChartDataFullHistory(const QString &name) const;
+    Q_INVOKABLE QVariantList getYearlyPlaytimeHeatmap(int year) const;
+    Q_INVOKABLE QVariantList getHeatmapYears() const;
 
     Q_INVOKABLE int getGameSessionCount(const QString &name) const;
     Q_INVOKABLE qint64 getGameMaxSessionDuration(const QString &name) const;
