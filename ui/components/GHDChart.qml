@@ -215,6 +215,12 @@ Item {
             // ── X axis ticks + labels ────────────────────────────────────────
             var spanMs  = maxX - minX
             var spanDay = spanMs / 86400000
+            // Anchor to today's local midnight: data timestamps are midnight-based,
+            // so "Today"/"N days ago" must be measured from the real current date,
+            // not from the last data point (which may be days old).
+            var todayMid = new Date()
+            todayMid.setHours(0, 0, 0, 0)
+            var nowMs = todayMid.getTime()
 
             // ── X axis ticks + labels ────────────────────────────────────────
             ctx.textAlign = "center"
@@ -226,7 +232,7 @@ Item {
                 for (var i = 0; i < pts.length; i += step) {
                     var tMs = pts[i].x.getTime()
                     var tx  = mapX(tMs)
-                    var daysFromEnd = Math.round((maxX - tMs) / 86400000)
+                    var daysFromEnd = Math.round((nowMs - tMs) / 86400000)
 
                     // Tick mark
                     ctx.strokeStyle = axisColor
@@ -257,7 +263,7 @@ Item {
                     var frac   = ti / root.xTickCount
                     var tMs    = minX + frac * spanMs
                     var tx     = mapX(tMs)
-                    var daysFromEnd = Math.round((maxX - tMs) / 86400000)
+                    var daysFromEnd = Math.round((nowMs - tMs) / 86400000)
 
                     ctx.strokeStyle = axisColor
                     ctx.lineWidth   = 1

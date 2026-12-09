@@ -6,6 +6,11 @@ cd /d "%~dp0"
 set "QT_DIR=D:\qt\6.11.0\msvc2022_64"
 set "PATH=%QT_DIR%\bin;%PATH%"
 
+set "VCVARS="
+for %%E in (Community Professional Enterprise BuildTools) do (
+    if not defined VCVARS if exist "C:\Program Files\Microsoft Visual Studio\2022\%%E\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=C:\Program Files\Microsoft Visual Studio\2022\%%E\VC\Auxiliary\Build\vcvars64.bat"
+)
+if defined VCVARS call "%VCVARS%" >nul
 if not exist "build\CMakeCache.txt" (
     cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
     if errorlevel 1 goto :fail
