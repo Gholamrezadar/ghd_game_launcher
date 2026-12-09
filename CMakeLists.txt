@@ -73,6 +73,7 @@ qt_add_qml_module(GHD_Launcher
         ui/components/ListViewCard.qml
         ui/components/GHDChart.qml
         ui/components/SessionCard.qml
+        ui/components/FastScroll.qml
         ui/components/GHHeatmap.qml
         ui/components/GHDaytimeGraph.qml
 

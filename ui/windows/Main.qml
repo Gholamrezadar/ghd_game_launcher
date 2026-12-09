@@ -94,6 +94,8 @@ ApplicationWindow {
 
                         // Grid Cell
                         delegate: GridViewCard {}
+
+                        FastScroll { flickable: gridId }
                     }
                 }
             }
@@ -111,6 +113,8 @@ ApplicationWindow {
 
                     // List View Delegate
                     delegate: ListViewCard {}
+
+                    FastScroll { flickable: listViewId }
                 }
             }
 

@@ -108,6 +108,8 @@ ApplicationWindow {
 
                 ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
+                FastScroll { flickable: sessionList }
+
                 // Empty state
                 Rectangle {
                     visible: sessionList.count === 0
