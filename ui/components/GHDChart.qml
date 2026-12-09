@@ -222,12 +222,23 @@ Item {
             todayMid.setHours(0, 0, 0, 0)
             var nowMs = todayMid.getTime()
 
+            // Auto-thinning: measure the widest label this range can produce
+            // and derive the minimum tick spacing needed to avoid overlap
+            ctx.font = root.fontSize + "px " + root.fontFamily
+            var maxDaysAgo = Math.max(0, Math.round((nowMs - minX) / 86400000))
+            var sampleLabel = (root.xLabelFormat === "date")
+                ? "Sep 11"
+                : maxDaysAgo + " " + root.xUnit
+            var labelW  = ctx.measureText(sampleLabel).width + 12
+            var slotPx  = pts.length > 1 ? cW / (pts.length - 1) : cW
+            var minStep = Math.max(1, Math.ceil(labelW / slotPx))
+
             // ── X axis ticks + labels ────────────────────────────────────────
             ctx.textAlign = "center"
 
             if (root.xTicksInterval >= 0 && pts.length > 0) {
-                // New behavior: label by data-point index with skipping
-                var step = root.xTicksInterval + 1  // 0→1 (all), 1→2 (every 2nd), 4→5 (every 5th)
+                // Label by data-point index with skipping, thinned further if crowded
+                var step = Math.max(root.xTicksInterval + 1, minStep)  // 0→1 (all), 1→2 (every 2nd), 4→5 (every 5th)
                 
                 for (var i = 0; i < pts.length; i += step) {
                     var tMs = pts[i].x.getTime()
@@ -258,9 +269,10 @@ Item {
 
                 }
             } else {
-                // Fallback: original time-based spacing via xTickCount
-                for (var ti = 0; ti <= root.xTickCount; ++ti) {
-                    var frac   = ti / root.xTickCount
+                // Fallback: original time-based spacing via xTickCount, thinned if crowded
+                var tickCount = Math.min(root.xTickCount, Math.max(1, Math.floor(cW / labelW)))
+                for (var ti = 0; ti <= tickCount; ++ti) {
+                    var frac   = ti / tickCount
                     var tMs    = minX + frac * spanMs
                     var tx     = mapX(tMs)
                     var daysFromEnd = Math.round((nowMs - tMs) / 86400000)
