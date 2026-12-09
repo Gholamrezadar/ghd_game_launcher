@@ -2,6 +2,10 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    // Chart style used by the list view cards.
+    // 0 = line (polyline + dots), 1 = bar
+    property int chartMode: 0
+
     // Helper function to format playtime
     function formatPlaytime(seconds: int): string {
         if (seconds === 0)

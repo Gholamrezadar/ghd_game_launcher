@@ -332,21 +332,26 @@ Item {
                     })
                 }
             } else {
-                // Line
+                // Line: ignore days with no playtime, then connect the played
+                // days to each other with straight segments and dots.
+                var linePts = pts.filter(function(p) { return p.y > 0 })
+
                 ctx.strokeStyle = root.seriesColor
                 ctx.lineWidth   = root.lineWidth
+                ctx.lineJoin    = "round"
+                ctx.lineCap     = "round"
 
-                for (let i = 1; i < pts.length; ++i) {
+                for (let i = 1; i < linePts.length; ++i) {
                     ctx.beginPath()
-                    ctx.moveTo(mapX(pts[i-1].x.getTime()), mapY(pts[i-1].y))
-                    ctx.lineTo(mapX(pts[i  ].x.getTime()), mapY(pts[i  ].y))
+                    ctx.moveTo(mapX(linePts[i-1].x.getTime()), mapY(linePts[i-1].y))
+                    ctx.lineTo(mapX(linePts[i  ].x.getTime()), mapY(linePts[i  ].y))
                     ctx.stroke()
                 }
 
                 ctx.fillStyle = root.seriesColor
-                for (let i = 0; i < pts.length; ++i) {
-                    var lx = mapX(pts[i].x.getTime())
-                    var ly = mapY(pts[i].y)
+                for (let i = 0; i < linePts.length; ++i) {
+                    var lx = mapX(linePts[i].x.getTime())
+                    var ly = mapY(linePts[i].y)
 
                     ctx.beginPath()
                     ctx.arc(lx, ly, root.dotRadius, 0, Math.PI * 2)
@@ -355,7 +360,7 @@ Item {
                     canvas._hitCache.push({
                         kind: "dot",
                         x: lx, y: ly, r: root.dotRadius + 4,
-                        value: pts[i].y, date: pts[i].x
+                        value: linePts[i].y, date: linePts[i].x
                     })
                 }
             }

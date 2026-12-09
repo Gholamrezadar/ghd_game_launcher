@@ -34,6 +34,10 @@ Item {
     property string fontFamily: "Arial"
     property int    fontSize:   11
 
+    // Optional subtle title shown at the top-left
+    property string title:      ""
+    property color  titleColor: "#6B7280"
+
     // Colors — empty bar + 4 intensity levels (low → high), GitHub green ramp
     property color emptyColor:       "#2E2E2E"
     property color level1Color:      "#0E4429"
@@ -44,10 +48,10 @@ Item {
     property color labelColor:       "#9CA3AF"
     property color hoverBorderColor: "#F9FAFB"
 
-    // Margins — bottom leaves room for the hour labels
+    // Margins — bottom leaves room for the hour labels, top for the title
     property int marginLeft:   10
     property int marginRight:  10
-    property int marginTop:    8
+    property int marginTop:    20
     property int marginBottom: 24
 
     // Geometry
@@ -71,6 +75,8 @@ Item {
     onMarginRightChanged:   canvas.requestPaint()
     onMarginTopChanged:     canvas.requestPaint()
     onMarginBottomChanged:  canvas.requestPaint()
+    // Canvas does not always repaint when revealed after being created hidden
+    onVisibleChanged:       if (visible) canvas.requestPaint()
 
     Canvas {
         id: canvas
@@ -273,6 +279,18 @@ Item {
                 return { hour: idx }
             }
         }
+    }
+
+    // ── Subtle title (top-left) ───────────────────────────────────────────────
+    Text {
+        x: root.marginLeft
+        y: 0
+        z: 5
+        visible: root.title !== ""
+        text: root.title
+        color: root.titleColor
+        font.pixelSize: 12
+        font.family: root.fontFamily
     }
 
     // ── Tooltip overlay ───────────────────────────────────────────────────────

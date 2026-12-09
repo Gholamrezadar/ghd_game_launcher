@@ -6,6 +6,18 @@
 #include <QUrl>
 #include <random>
 
+// Executables are stored as file:/// URLs (or plain paths); strip the scheme
+// and decode any percent-encoding so QFileInfo sees a real filesystem path.
+static QString resolveExecutablePath(const QString &raw)
+{
+    QString path = raw.trimmed();
+    if (path.startsWith("file:///", Qt::CaseInsensitive))
+        path = path.mid(8);
+    else if (path.startsWith("file://", Qt::CaseInsensitive))
+        path = path.mid(7);
+    return QUrl::fromPercentEncoding(path.toUtf8());
+}
+
 GameManager::GameManager(GameRepository *repository, QObject *parent)
     : QObject(parent),
     m_repository(repository)
@@ -25,6 +37,9 @@ GameManager::GameManager(GameRepository *repository, QObject *parent)
 
     // Load games from the repository (SQLite or any other backend)
     m_games = m_repository->loadGames();
+
+    // Cache installed state once at startup (avoids per-delegate disk I/O).
+    refreshInstalledCache();
 
     // Debug: report any games whose executable no longer exists on disk.
     qDebug() << "[installed] Checking" << m_games.size() << "game(s) for missing executables";
@@ -203,6 +218,9 @@ void GameManager::addGame(const QString &name, const QString &exePath, const QSt
     // Persist to DB
     m_repository->addGame(game);
 
+    // Keep the installed-state cache in sync
+    refreshInstalledCache();
+
     // Notify the ui about the new game in `m_games`
     emit gamesChanged();
 }
@@ -217,6 +235,8 @@ void GameManager::removeGame(const QString &name)
             m_games.removeAt(i);
             // Remove from database
             m_repository->removeGame(name);
+            // Keep the installed-state cache in sync
+            refreshInstalledCache();
             // Notify the UI
             emit gamesChanged();
             return;
@@ -262,6 +282,9 @@ void GameManager::updateGame(const QString &name, const QVariantMap& fields)
 
             // Persist changes to this game in the db
             m_repository->updateGame(g);
+
+            // Executable may have changed; refresh the installed-state cache
+            refreshInstalledCache();
 
             break;
         }
@@ -314,24 +337,23 @@ void GameManager::rebuildDisplayGames()
     }
 
     // 2. sort
+    // NOTE: the comparator must be a strict weak ordering for std::sort
+    // (comp(a, a) must be false). Reversing by negating "<=" style results
+    // breaks that and can crash on equal keys, so we swap the arguments
+    // instead of negating the comparison.
+    auto keyGreater = [this](const Game &x, const Game &y) -> bool {
+        switch (m_sortIndex) {
+        case 0: return x.totalPlaytimeSec > y.totalPlaytimeSec;
+        case 1: return x.lastPlayed       > y.lastPlayed;
+        case 2: return x.dateAdded        > y.dateAdded;
+        case 3: return x.name             < y.name;
+        default: return false;
+        }
+    };
+
     std::sort(m_displayGames.begin(), m_displayGames.end(),
               [&](const Game &a, const Game &b) {
-                  bool less = false;
-                  switch (m_sortIndex) {
-                  case 0:
-                      less = a.totalPlaytimeSec > b.totalPlaytimeSec; // flipped the sign for ux reasons
-                      break;
-                  case 1:
-                      less = a.lastPlayed > b.lastPlayed; // flipped the sign for ux reasons
-                      break;
-                  case 2:
-                      less = a.dateAdded > b.dateAdded; // flipped the sign for ux reasons
-                      break;
-                  case 3:
-                      less = a.name < b.name;
-                      break;
-                  }
-                  return m_isAscending ? less : !less;
+                  return m_isAscending ? keyGreater(a, b) : keyGreater(b, a);
               });
 
     emit displayGamesChanged();
@@ -370,27 +392,35 @@ QVariantList GameManager::getHourlyPlayDistribution(int year) const {
 
 bool GameManager::isGameInstalled(const QString &name) const
 {
+    // Fast path: the cache is populated at startup and refreshed on edits.
+    auto it = m_installedCache.constFind(name);
+    if (it != m_installedCache.constEnd())
+        return it.value();
+
+    // Fallback for a cache miss: check once, then remember it.
     for (const auto &g : m_games)
     {
         if (g.name != name)
             continue;
 
-        QString path = g.executablePath.trimmed();
-        if (path.isEmpty())
-            return false;
-
-        // Executables are stored as file:/// URLs (or plain paths); strip the
-        // scheme and decode any percent-encoding so QFileInfo sees a real path.
-        if (path.startsWith("file:///", Qt::CaseInsensitive))
-            path = path.mid(8);
-        else if (path.startsWith("file://", Qt::CaseInsensitive))
-            path = path.mid(7);
-        path = QUrl::fromPercentEncoding(path.toUtf8());
-
-        return QFileInfo::exists(path);
+        const QString path = resolveExecutablePath(g.executablePath);
+        const bool installed = !path.isEmpty() && QFileInfo::exists(path);
+        m_installedCache.insert(name, installed);
+        return installed;
     }
 
     return false;
+}
+
+void GameManager::refreshInstalledCache()
+{
+    m_installedCache.clear();
+    m_installedCache.reserve(m_games.size());
+
+    for (const Game &g : m_games) {
+        const QString path = resolveExecutablePath(g.executablePath);
+        m_installedCache.insert(g.name, !path.isEmpty() && QFileInfo::exists(path));
+    }
 }
 
 QVariantList GameManager::getGameSessions(const QString &name) const {

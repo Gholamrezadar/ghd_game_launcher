@@ -48,6 +48,10 @@ Item {
     property string fontFamily: "Arial"
     property int    fontSize:   11
 
+    // Optional subtle title shown at the top-left
+    property string title:      ""
+    property color  titleColor: "#6B7280"
+
     // Colors — empty cell + 4 intensity levels (low → high), GitHub green ramp
     property color emptyColor:       "#2E2E2E"
     property color level1Color:      "#0E4429"
@@ -93,6 +97,8 @@ Item {
     onMarginTopChanged:     canvas.requestPaint()
     onMarginBottomChanged:  canvas.requestPaint()
     onThumbnailsChanged:    thumbIcon.requestPaint()
+    // Canvas does not always repaint when revealed after being created hidden
+    onVisibleChanged:       if (visible) canvas.requestPaint()
 
     Canvas {
         id: canvas
@@ -323,6 +329,18 @@ Item {
                 return { col: col, row: row, dayIndex: dayIndex }
             }
         }
+    }
+
+    // ── Subtle title (top-left) ───────────────────────────────────────────────
+    Text {
+        x: root.marginLeft
+        y: 0
+        z: 5
+        visible: root.title !== ""
+        text: root.title
+        color: root.titleColor
+        font.pixelSize: 12
+        font.family: root.fontFamily
     }
 
     // ── Thumbnail overlay (replaces active day colours with top-game posters) ─

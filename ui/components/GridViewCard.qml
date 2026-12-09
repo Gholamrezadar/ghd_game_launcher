@@ -13,27 +13,10 @@ Rectangle {
     height: gridId.cellHeight
     color: "transparent"
 
-    // Lazily verify the executable once the card is shown, then fade the
-    // thumbnail to grayscale if the game is no longer installed.
-    property bool installed: true
-    property string gameName: modelData ? modelData.name : ""
-
-    function checkInstalled() {
-        installed = gameManager ? gameManager.isGameInstalled(modelData.name) : true
-    }
-
-    Component.onCompleted: checkTimer.restart()
-    onGameNameChanged: {
-        installed = true
-        checkTimer.restart()
-    }
-
-    Timer {
-        id: checkTimer
-        interval: 120
-        repeat: false
-        onTriggered: gridCard.checkInstalled()
-    }
+    // Installed state is cached in C++ at startup, so this is a cheap lookup.
+    // Newly created cards get their state immediately (no timer/flash); the
+    // RoundedImage only animates if the value changes on a recycled delegate.
+    property bool installed: gameManager ? gameManager.isGameInstalled(modelData ? modelData.name : "") : true
 
 
     // Visible Card

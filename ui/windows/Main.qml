@@ -15,6 +15,10 @@ ApplicationWindow {
     Universal.theme: Universal.Dark
     color: Theme.backgroundColor
 
+    // Which view is shown: "grid", "list" or "heatmap".
+    // All three are kept alive so switching is instant.
+    property string currentView: "grid"
+
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -39,12 +43,27 @@ ApplicationWindow {
                 visible: (gameManager?.displayGames?.length ?? 1) < 1
             }
 
-            // Switch between GridView and ListView
+            // Persistent views — all kept loaded in memory for instant switching.
+            // Toggling visibility is far cheaper than destroying/recreating them.
             Loader {
-                id: viewLoader
-                sourceComponent: gridViewComponent // TEMP-VERIFY: was gridViewComponent
+                id: gridViewLoader
                 anchors.fill: parent
-                anchors.horizontalCenter: parent.horizontalCenter
+                sourceComponent: gridViewComponent
+                visible: window.currentView === "grid"
+            }
+
+            Loader {
+                id: listViewLoader
+                anchors.fill: parent
+                sourceComponent: listViewComponent
+                visible: window.currentView === "list"
+            }
+
+            Loader {
+                id: heatmapViewLoader
+                anchors.fill: parent
+                sourceComponent: heatmapViewComponent
+                visible: window.currentView === "heatmap"
             }
 
             // 1. Grid View Component
@@ -85,6 +104,7 @@ ApplicationWindow {
 
                 // Card List
                 ListView {
+                    id: listViewId
                     boundsBehavior: Flickable.StopAtBounds
                     model: gameManager?.displayGames
                     clip: true
@@ -124,6 +144,7 @@ ApplicationWindow {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: 220
+                        title: "Yearly Heatmap"
                         model: heatmapData
                         years: heatmapYears
                         onYearChanged: {
@@ -141,19 +162,12 @@ ApplicationWindow {
                         height: heatmap.height
                         marginLeft: 0
                         marginRight: 0
+                        title: "Daily Heatmap"
                         model: hourlyData
                         year: heatmap.year
                     }
                 }
             }
-
-            // This item preloads the ListViewComponent for faster first time switch
-            // Note: Slower Load time and more memory usage but snappier first time switch to ListView
-            // Item {
-            //     id: listViewComponentPreload
-            //     visible: false
-            //     property Item preloadedListViewComponent: listViewComponent.createObject(listViewComponentPreload)
-            // }
         }
     }
 }

@@ -6,6 +6,16 @@ import "../theme"
 
 // Full width top container containing the search bar and other stuff in the header
 Rectangle {
+    // Tri-state view cycle: 0 = grid, 1 = list (line chart), 2 = list (bar chart)
+    readonly property int viewIndex: {
+        if (window.currentView === "list")
+            return Utils.chartMode === 1 ? 2 : 1
+        return 0
+    }
+    readonly property int nextViewIndex: window.currentView === "heatmap"
+                                         ? 0
+                                         : (viewIndex + 1) % 3
+
     Layout.fillWidth: true
     Layout.preferredHeight: Theme.searchBarBackHeight
     z: 100
@@ -96,6 +106,8 @@ Rectangle {
                     gameManager?.setSortMode(0)
                     gameManager?.setAscending(checked)
                 }
+                // Sorting from the heatmap page returns to the game grid
+                onClicked: if (window.currentView === "heatmap") window.currentView = "grid"
             }
 
             // Sort Button 2
@@ -116,6 +128,8 @@ Rectangle {
                     }
                     gameManager?.setAscending(checked)
                 }
+                // Sorting from the heatmap page returns to the game grid
+                onClicked: if (window.currentView === "heatmap") window.currentView = "grid"
             }
 
             // Sort Button 3
@@ -136,6 +150,8 @@ Rectangle {
                     gameManager.setSortMode(2)
                     gameManager.setAscending(checked)
                 }
+                // Sorting from the heatmap page returns to the game grid
+                onClicked: if (window.currentView === "heatmap") window.currentView = "grid"
                 
             }
 
@@ -144,35 +160,42 @@ Rectangle {
                 width: 10
             }
 
-            // Grid/List View Button
+            // View button: cycles Grid -> Line chart -> Bar chart
+            // (shows the icon of the *next* state)
             GHDToolButton {
-                toolTipText: viewLoader.sourceComponent === gridViewComponent ? "List View" : "Grid View"
-                iconName: "list"
-                iconSource: viewLoader.sourceComponent === gridViewComponent ? "qrc:/icons/icon_list_view.svg" : "qrc:/icons/icon_grid_view_outline.svg"
+                toolTipText: nextViewIndex === 0 ? "Grid View"
+                           : nextViewIndex === 1 ? "Line Chart"
+                           : "Bar Chart"
+                iconName: "viewMode"
+                iconSource: nextViewIndex === 0 ? "qrc:/icons/icon_grid_view_outline.svg"
+                          : nextViewIndex === 1 ? "qrc:/icons/icon_chart_line.svg"
+                          : "qrc:/icons/icon_chart_bar.svg"
                 iconColor: Theme.toolButtonIconColor
                 iconColorPressed: Theme.toolButtonPressedColor
                 iconColorHovered: Theme.toolButtonHoveredColor
 
                 onClicked: {
-                    viewLoader.sourceComponent
-                            = (viewLoader.sourceComponent
-                               === gridViewComponent) ? listViewComponent : gridViewComponent
+                    var next = nextViewIndex
+                    if (next === 0) {
+                        window.currentView = "grid"
+                    } else {
+                        Utils.chartMode = (next === 2) ? 1 : 0
+                        window.currentView = "list"
+                    }
                 }
             }
 
             // Heatmap View Button
             GHDToolButton {
-                toolTipText: viewLoader.sourceComponent === heatmapViewComponent ? "Grid View" : "Heatmap View"
+                toolTipText: window.currentView === "heatmap" ? "Grid View" : "Heatmap View"
                 iconName: "heatmap"
-                iconSource: "qrc:/icons/icon_calendar_3.svg"
+                iconSource: "qrc:/icons/icon_heatmap.svg"
                 iconColor: Theme.toolButtonIconColor
                 iconColorPressed: Theme.toolButtonPressedColor
                 iconColorHovered: Theme.toolButtonHoveredColor
 
                 onClicked: {
-                    viewLoader.sourceComponent
-                            = (viewLoader.sourceComponent
-                               === heatmapViewComponent) ? gridViewComponent : heatmapViewComponent
+                    window.currentView = (window.currentView === "heatmap") ? "grid" : "heatmap"
                 }
             }
 

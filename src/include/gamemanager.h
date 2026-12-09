@@ -3,6 +3,7 @@
 #include <QObject>
 #include <QVector>
 #include <QStringList>
+#include <QHash>
 #include <QSortFilterProxyModel>
 
 #include "game.h"
@@ -92,7 +93,12 @@ private:
     QVector<GameSession*> m_activeSessions;
     GameRepository *m_repository;
 
+    // Installed-state cache (name -> executable exists). Populated at startup
+    // so per-delegate checks in QML are cheap hash lookups instead of disk I/O.
+    mutable QHash<QString, bool> m_installedCache;
+
     void onSessionEnded(GameSession *session);
 
     void rebuildDisplayGames(); // Filter and Sort
+    void refreshInstalledCache();
 };

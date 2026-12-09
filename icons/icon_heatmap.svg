@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+  <rect x="2.6"  y="2.6"  width="3.8" height="3.8" rx="0.9" opacity="0.30" />
+  <rect x="7.6"  y="2.6"  width="3.8" height="3.8" rx="0.9" opacity="0.55" />
+  <rect x="12.6" y="2.6"  width="3.8" height="3.8" rx="0.9" opacity="0.30" />
+  <rect x="17.6" y="2.6"  width="3.8" height="3.8" rx="0.9" opacity="0.75" />
+
+  <rect x="2.6"  y="7.6"  width="3.8" height="3.8" rx="0.9" opacity="0.55" />
+  <rect x="7.6"  y="7.6"  width="3.8" height="3.8" rx="0.9" opacity="0.90" />
+  <rect x="12.6" y="7.6"  width="3.8" height="3.8" rx="0.9" opacity="0.55" />
+  <rect x="17.6" y="7.6"  width="3.8" height="3.8" rx="0.9" opacity="0.30" />
+
+  <rect x="2.6"  y="12.6" width="3.8" height="3.8" rx="0.9" opacity="0.30" />
+  <rect x="7.6"  y="12.6" width="3.8" height="3.8" rx="0.9" opacity="0.55" />
+  <rect x="12.6" y="12.6" width="3.8" height="3.8" rx="0.9" opacity="1.00" />
+  <rect x="17.6" y="12.6" width="3.8" height="3.8" rx="0.9" opacity="0.55" />
+
+  <rect x="2.6"  y="17.6" width="3.8" height="3.8" rx="0.9" opacity="0.75" />
+  <rect x="7.6"  y="17.6" width="3.8" height="3.8" rx="0.9" opacity="0.30" />
+  <rect x="12.6" y="17.6" width="3.8" height="3.8" rx="0.9" opacity="0.55" />
+  <rect x="17.6" y="17.6" width="3.8" height="3.8" rx="0.9" opacity="0.90" />
+</svg>
