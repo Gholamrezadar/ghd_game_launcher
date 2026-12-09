@@ -35,6 +35,11 @@ Item {
 
     readonly property var pickerYears: (years ?? []).slice()
 
+    // Grid geometry, updated after each paint, so sibling views (e.g. the
+    // daytime graph) can align to the heatmap's actual chart width.
+    readonly property real gridOriginX: canvas._layout ? canvas._layout.originX : 0
+    readonly property real gridWidth:   canvas._layout ? canvas._layout.gridW   : 0
+
     // Labels
     property string fontFamily: "Arial"
     property int    fontSize:   11
@@ -92,6 +97,10 @@ Item {
         property var _layout:     null
         property var _data:       null   // { byKey: {...}, levels: {...} }
         property int _hoverIndex: -1
+
+        // Repaint when the item is resized so the grid re-layouts to the new size
+        onWidthChanged:  requestPaint()
+        onHeightChanged: requestPaint()
 
         onPaint: {
             var ctx = getContext("2d")

@@ -46,4 +46,7 @@ public:
     // Yearly heatmap (all games aggregated per day)
     virtual QVariantList getYearlyPlaytimeHeatmap(int year) const = 0;
     virtual QVariantList getHeatmapYears() const = 0;
+
+    // Hourly play distribution (all games aggregated per hour of the day)
+    virtual QVariantList getHourlyPlayDistribution(int year) const = 0;
 };

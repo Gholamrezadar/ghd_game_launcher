@@ -74,6 +74,7 @@ qt_add_qml_module(GHD_Launcher
         ui/components/GHDChart.qml
         ui/components/SessionCard.qml
         ui/components/GHHeatmap.qml
+        ui/components/GHDaytimeGraph.qml
 
         # Singletons
         ui/theme/Theme.qml

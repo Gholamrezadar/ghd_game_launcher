@@ -2,6 +2,9 @@
 #include <QSqlQuery>
 #include <QSqlError>
 #include <QVariant>
+#include <QDateTime>
+#include <QTime>
+#include <QSet>
 #include <QDebug>
 #include <algorithm>
 
@@ -475,6 +478,61 @@ QVariantList SQLiteRepository::getHeatmapYears() const
         return a.toInt() < b.toInt();
     });
     return years;
+}
+
+QVariantList SQLiteRepository::getHourlyPlayDistribution(int year) const
+{
+    // Seed all 24 hours so the chart always has a full set of buckets
+    QVariantList buckets;
+    for (int hour = 0; hour < 24; ++hour) {
+        QVariantMap bucket;
+        bucket["hour"] = hour;
+        bucket["count"] = 0;
+        buckets.append(bucket);
+    }
+
+    // Fetch every session that started in the year. A session counts towards
+    // every hour of the day it overlaps, not just the hour it started in.
+    QSqlQuery query(m_db);
+    query.prepare(R"(
+        SELECT start_time, duration_sec
+        FROM sessions
+        WHERE duration_sec IS NOT NULL
+          AND strftime('%Y', start_time, 'unixepoch', 'localtime') = ?
+    )");
+    query.addBindValue(QString::number(year));
+
+    if (!query.exec()) {
+        qCritical() << "Hourly play distribution query failed:" << query.lastError().text();
+        return buckets;
+    }
+
+    while (query.next()) {
+        qint64 startSec = query.value(0).toLongLong();
+        qint64 durationSec = query.value(1).toLongLong();
+        if (durationSec <= 0)
+            continue;
+
+        QDateTime start = QDateTime::fromSecsSinceEpoch(startSec, Qt::LocalTime);
+        QDateTime end = start.addSecs(durationSec);
+
+        // Walk hour boundaries so multi-hour (and multi-day) sessions are
+        // counted once in each distinct hour-of-day they intersect.
+        QDateTime cursor(start.date(), QTime(start.time().hour(), 0), Qt::LocalTime);
+        QSet<int> hours;
+        while (cursor < end) {
+            hours.insert(cursor.time().hour());
+            cursor = cursor.addSecs(3600);
+        }
+
+        for (int hour : hours) {
+            QVariantMap bucket = buckets[hour].toMap();
+            bucket["count"] = bucket.value("count").toInt() + 1;
+            buckets[hour] = bucket;
+        }
+    }
+
+    return buckets;
 }
 
 QVariantList SQLiteRepository::getSessions(const QString &gameName) const {

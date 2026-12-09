@@ -48,6 +48,9 @@ public:
     QVariantList getYearlyPlaytimeHeatmap(int year) const override;
     QVariantList getHeatmapYears() const override;
 
+    // Hourly play distribution (all games)
+    QVariantList getHourlyPlayDistribution(int year) const override;
+
 private:
     QSqlDatabase m_db;
 

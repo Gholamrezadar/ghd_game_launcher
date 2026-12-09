@@ -355,6 +355,10 @@ QVariantList GameManager::getHeatmapYears() const {
     return m_repository->getHeatmapYears();
 }
 
+QVariantList GameManager::getHourlyPlayDistribution(int year) const {
+    return m_repository->getHourlyPlayDistribution(year);
+}
+
 QVariantList GameManager::getGameSessions(const QString &name) const {
     if (!m_repository) {
         qWarning() << "GameManager::getGameSessions - Repository is null";

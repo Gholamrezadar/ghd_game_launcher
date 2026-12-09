@@ -101,6 +101,7 @@ ApplicationWindow {
                 Item {
                     property var heatmapYears: []
                     property var heatmapData: gameManager?.getYearlyPlaytimeHeatmap(new Date().getFullYear())
+                    property var hourlyData: gameManager?.getHourlyPlayDistribution(new Date().getFullYear())
 
                     Component.onCompleted: {
                         heatmapYears = gameManager?.getHeatmapYears() ?? []
@@ -112,6 +113,7 @@ ApplicationWindow {
                         function onGamesChanged() {
                             heatmapYears = gameManager.getHeatmapYears()
                             heatmapData = gameManager.getYearlyPlaytimeHeatmap(heatmap.year)
+                            hourlyData = gameManager.getHourlyPlayDistribution(heatmap.year)
                         }
                     }
 
@@ -124,7 +126,23 @@ ApplicationWindow {
                         height: 220
                         model: heatmapData
                         years: heatmapYears
-                        onYearChanged: heatmapData = gameManager.getYearlyPlaytimeHeatmap(year)
+                        onYearChanged: {
+                            heatmapData = gameManager.getYearlyPlaytimeHeatmap(year)
+                            hourlyData = gameManager.getHourlyPlayDistribution(year)
+                        }
+                    }
+
+                    GHDaytimeGraph {
+                        id: daytimeGraph
+                        x: heatmap.gridOriginX
+                        width: heatmap.gridWidth
+                        anchors.top: heatmap.bottom
+                        anchors.topMargin: 8
+                        height: heatmap.height
+                        marginLeft: 0
+                        marginRight: 0
+                        model: hourlyData
+                        year: heatmap.year
                     }
                 }
             }
