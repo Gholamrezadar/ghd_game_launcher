@@ -30,9 +30,18 @@ An offline launcher for Games and Applications made with Qt and QML.
 
 Just open the project with Qt Creator and build!
 
+Or use the `build.bat` script (Windows):
+
+```bat
+build.bat         :: build Release, package into deploy\<date-time>\ and launch it
+build.bat --dev   :: build Release only, copy games.db into build\ and launch from there
+```
+
+The script expects the Qt MSVC kit at `D:\qt\6.11.0\msvc2022_64` (edit `QT_DIR` at the top of the script to change it).
+
 ## Packing (Windows)
 
-To pack the application first copy the built .exe file to a folder like `deploy/date/`
+`build.bat` does this automatically. Manually: copy the built .exe file to a folder like `deploy/date/`
 
 `cd` to that folder then run this command
 
