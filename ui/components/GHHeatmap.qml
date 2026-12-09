@@ -35,6 +35,10 @@ Item {
 
     readonly property var pickerYears: (years ?? []).slice()
 
+    // When true, active day cells show a thumbnail of that day's top game
+    // instead of the intensity colour.
+    property bool thumbnails: false
+
     // Grid geometry, updated after each paint, so sibling views (e.g. the
     // daytime graph) can align to the heatmap's actual chart width.
     readonly property real gridOriginX: canvas._layout ? canvas._layout.originX : 0
@@ -88,6 +92,7 @@ Item {
     onMarginRightChanged:   canvas.requestPaint()
     onMarginTopChanged:     canvas.requestPaint()
     onMarginBottomChanged:  canvas.requestPaint()
+    onThumbnailsChanged:    thumbIcon.requestPaint()
 
     Canvas {
         id: canvas
@@ -320,6 +325,56 @@ Item {
         }
     }
 
+    // ── Thumbnail overlay (replaces active day colours with top-game posters) ─
+    Item {
+        id: thumbOverlay
+        anchors.fill: parent
+        z: 1
+        visible: root.thumbnails
+        enabled: false   // let hover pass through to the heatmap MouseArea
+
+        Repeater {
+            model: root.model
+            delegate: Item {
+                id: thumbCell
+
+                readonly property var _entry: modelData
+                readonly property var _topGame: (_entry && _entry.games
+                                                 && _entry.games.length > 0)
+                                                ? _entry.games[0] : null
+                readonly property var _L: canvas._layout
+                readonly property int _dayIndex: {
+                    if (!_entry || !_entry.timestamp || !_L) return -1
+                    var d = _entry.timestamp
+                    return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+                                       - Date.UTC(_L.year, 0, 1)) / 86400000)
+                }
+                readonly property int _col: _L ? Math.floor((_dayIndex + _L.satOffset) / 7) : 0
+                readonly property int _row: _L ? ((_dayIndex + _L.satOffset) % 7) : 0
+
+                visible: _topGame !== null && (_topGame.posterUrl ?? "") !== ""
+                         && _L !== null && _dayIndex >= 0 && _dayIndex < _L.daysInYear
+                x: _L ? _L.originX + _col * (_L.cell + _L.spacing) : 0
+                y: _L ? _L.originY + _row * (_L.cell + _L.spacing) : 0
+                width: _L ? _L.cell : 0
+                height: _L ? _L.cell : 0
+
+                RoundedImage {
+                    anchors.fill: parent
+                    radius: root.cellRadius
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    smooth: true
+                    source: {
+                        var url = thumbCell._topGame ? (thumbCell._topGame.posterUrl ?? "") : ""
+                        if (url === "") return ""
+                        return url.startsWith("file:///") ? url : "file:///" + url
+                    }
+                }
+            }
+        }
+    }
+
     // ── Year chooser (plain text + triangle, follows the chart's top-right) ───
     MouseArea {
         // Catches clicks outside the open list to close it
@@ -381,6 +436,66 @@ Item {
         MouseArea {
             anchors.fill: parent
             onClicked: yearList.visible = !yearList.visible
+        }
+    }
+
+    // ── Thumbnail-mode toggle (sits just left of the year chooser) ───────────
+    Item {
+        id: thumbToggle
+        z: 16
+        visible: yearChooser.visible
+        width: 24
+        height: 18
+        x: yearChooser.x - width - 8
+        y: yearChooser.y + yearChooser.height / 2 - height / 2
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 4
+            color: root.thumbnails
+                   ? Qt.rgba(0.204, 0.596, 0.859, 0.22)
+                   : (toggleHover.hovered ? Theme.toolButtonHoveredColor : "transparent")
+            border.width: 1
+            border.color: root.thumbnails ? "#3498db" : "transparent"
+        }
+
+        Canvas {
+            id: thumbIcon
+            anchors.centerIn: parent
+            width: 14
+            height: 14
+            onPaint: {
+                var ctx = getContext("2d")
+                ctx.reset()
+                ctx.strokeStyle = root.thumbnails
+                                  ? "#3498db"
+                                  : (toggleHover.hovered ? "#ffffff" : Theme.toolButtonIconColor)
+                ctx.lineWidth = 1.2
+                // Picture frame
+                ctx.strokeRect(1.5, 2.5, 11, 9)
+                // Sun
+                ctx.beginPath()
+                ctx.arc(4.5, 5.5, 1.1, 0, Math.PI * 2)
+                ctx.stroke()
+                // Mountains
+                ctx.beginPath()
+                ctx.moveTo(2.5, 10.5)
+                ctx.lineTo(6, 6.5)
+                ctx.lineTo(8, 9)
+                ctx.lineTo(9.5, 7.5)
+                ctx.lineTo(11.5, 10.5)
+                ctx.stroke()
+            }
+        }
+
+        HoverHandler {
+            id: toggleHover
+            cursorShape: "PointingHandCursor"
+            onHoveredChanged: thumbIcon.requestPaint()
+        }
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.thumbnails = !root.thumbnails
         }
     }
 
