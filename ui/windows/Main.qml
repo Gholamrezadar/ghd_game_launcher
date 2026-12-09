@@ -42,7 +42,7 @@ ApplicationWindow {
             // Switch between GridView and ListView
             Loader {
                 id: viewLoader
-                sourceComponent: heatmapViewComponent // TEMP-VERIFY: was gridViewComponent
+                sourceComponent: gridViewComponent // TEMP-VERIFY: was gridViewComponent
                 anchors.fill: parent
                 anchors.horizontalCenter: parent.horizontalCenter
             }

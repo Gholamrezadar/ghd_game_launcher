@@ -2,6 +2,8 @@
 
 #include <QDebug>
 #include <QVariantMap>
+#include <QFileInfo>
+#include <QUrl>
 #include <random>
 
 GameManager::GameManager(GameRepository *repository, QObject *parent)
@@ -23,6 +25,13 @@ GameManager::GameManager(GameRepository *repository, QObject *parent)
 
     // Load games from the repository (SQLite or any other backend)
     m_games = m_repository->loadGames();
+
+    // Debug: report any games whose executable no longer exists on disk.
+    qDebug() << "[installed] Checking" << m_games.size() << "game(s) for missing executables";
+    for (const Game &g : m_games) {
+        if (!isGameInstalled(g.name))
+            qDebug() << "[installed] MISSING:" << g.name << "->" << g.executablePath;
+    }
 
     // Notify the ui that games are available
     emit gamesChanged();
@@ -357,6 +366,31 @@ QVariantList GameManager::getHeatmapYears() const {
 
 QVariantList GameManager::getHourlyPlayDistribution(int year) const {
     return m_repository->getHourlyPlayDistribution(year);
+}
+
+bool GameManager::isGameInstalled(const QString &name) const
+{
+    for (const auto &g : m_games)
+    {
+        if (g.name != name)
+            continue;
+
+        QString path = g.executablePath.trimmed();
+        if (path.isEmpty())
+            return false;
+
+        // Executables are stored as file:/// URLs (or plain paths); strip the
+        // scheme and decode any percent-encoding so QFileInfo sees a real path.
+        if (path.startsWith("file:///", Qt::CaseInsensitive))
+            path = path.mid(8);
+        else if (path.startsWith("file://", Qt::CaseInsensitive))
+            path = path.mid(7);
+        path = QUrl::fromPercentEncoding(path.toUtf8());
+
+        return QFileInfo::exists(path);
+    }
+
+    return false;
 }
 
 QVariantList GameManager::getGameSessions(const QString &name) const {

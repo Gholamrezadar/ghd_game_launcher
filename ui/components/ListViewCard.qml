@@ -5,10 +5,33 @@ import "../components"
 // import QtGraphs
 
 Rectangle {
+    id: listCard
     width: ListView.view.width
     height: Theme.listViewCardHeight + Theme.listViewCardBottomMargin + Theme.listViewCardTopMargin - 6
     color: "transparent"
     property bool showFullHistory: true
+
+    // Lazily verify the executable once the card is shown, then fade the
+    // thumbnail to grayscale if the game is no longer installed.
+    property bool installed: true
+    property string gameName: modelData ? modelData.name : ""
+
+    function checkInstalled() {
+        installed = gameManager ? gameManager.isGameInstalled(modelData.name) : true
+    }
+
+    Component.onCompleted: checkTimer.restart()
+    onGameNameChanged: {
+        installed = true
+        checkTimer.restart()
+    }
+
+    Timer {
+        id: checkTimer
+        interval: 120
+        repeat: false
+        onTriggered: listCard.checkInstalled()
+    }
 
     Rectangle {
         id: card
@@ -45,6 +68,7 @@ Rectangle {
                     fillMode: Image.PreserveAspectCrop
                     visible: modelData.posterUrl !== ""
                     radius: Theme.listViewCardRadius
+                    saturation: listCard.installed ? 0.0 : -1.0
                 }
 
                 MouseArea {

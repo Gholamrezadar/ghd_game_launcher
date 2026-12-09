@@ -57,6 +57,7 @@ public:
     Q_INVOKABLE int getGameSessionCount(const QString &name) const;
     Q_INVOKABLE qint64 getGameMaxSessionDuration(const QString &name) const;
     Q_INVOKABLE QVariantList getGameSessions(const QString &name) const;
+    Q_INVOKABLE bool isGameInstalled(const QString &name) const;
 
     Q_INVOKABLE void setCurrentGame(const QString &name);
 

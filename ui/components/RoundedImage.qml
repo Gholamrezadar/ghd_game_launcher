@@ -18,11 +18,19 @@ Item {
 
     property real radius: 0
 
+    // MultiEffect saturation is -1..1: 0 = normal, -1 = fully grayscale.
+    // Animated so callers can simply set it and let the image fade.
+    property real saturation: 0.0
+
     // Optional softening for small thumbnails (blurAmount 0 = off)
     property real blurAmount: 0
     property int  blurRadius: 6
 
     property alias smooth: img.smooth
+
+    Behavior on saturation {
+        NumberAnimation { duration: 450; easing.type: Easing.OutQuad }
+    }
 
     implicitWidth: img.implicitWidth
     implicitHeight: img.implicitHeight
@@ -40,6 +48,7 @@ Item {
         source: img
         maskEnabled: true
         maskSource: mask
+        saturation: root.saturation
         blurEnabled: root.blurAmount > 0
         blur: root.blurAmount
         blurMax: root.blurRadius

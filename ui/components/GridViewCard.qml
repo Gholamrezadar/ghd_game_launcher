@@ -6,10 +6,34 @@ import "../utils"
 
 Rectangle {
 
+    id: gridCard
+
     property bool isHovered: mouseArea.containsMouse || editButton.hovered || sessionsButton.hovered
     width: gridId.cellWidth
     height: gridId.cellHeight
     color: "transparent"
+
+    // Lazily verify the executable once the card is shown, then fade the
+    // thumbnail to grayscale if the game is no longer installed.
+    property bool installed: true
+    property string gameName: modelData ? modelData.name : ""
+
+    function checkInstalled() {
+        installed = gameManager ? gameManager.isGameInstalled(modelData.name) : true
+    }
+
+    Component.onCompleted: checkTimer.restart()
+    onGameNameChanged: {
+        installed = true
+        checkTimer.restart()
+    }
+
+    Timer {
+        id: checkTimer
+        interval: 120
+        repeat: false
+        onTriggered: gridCard.checkInstalled()
+    }
 
 
     // Visible Card
@@ -32,6 +56,7 @@ Rectangle {
             fillMode: Image.PreserveAspectCrop
             visible: modelData.posterUrl !== ""
             radius: Theme.gridViewCardRadius
+            saturation: gridCard.installed ? 0.0 : -1.0
         }
 
         // Top-right action buttons
