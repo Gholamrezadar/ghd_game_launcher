@@ -9,6 +9,7 @@ set(CMAKE_AUTORCC ON)
 find_package(Qt6 REQUIRED COMPONENTS Quick)
 find_package(Qt6 REQUIRED COMPONENTS Core)
 find_package(Qt6 REQUIRED COMPONENTS Sql)
+find_package(Qt6 REQUIRED COMPONENTS Network)
 
 
 qt_standard_project_setup(REQUIRES 6.8)
@@ -47,12 +48,14 @@ qt_add_qml_module(GHD_Launcher
         src/gamemanager.cpp
         src/gamesession.cpp
         src/sqliterepository.cpp
+        src/coverdownloader.cpp
 
         src/include/game.h
         src/include/gamemanager.h
         src/include/gamerepository.h
         src/include/gamesession.h
         src/include/sqliterepository.h
+        src/include/coverdownloader.h
 
     # .QML
     QML_FILES
@@ -76,6 +79,7 @@ qt_add_qml_module(GHD_Launcher
         ui/components/FastScroll.qml
         ui/components/GHHeatmap.qml
         ui/components/GHDaytimeGraph.qml
+        ui/components/CoverPickerPopup.qml
 
         # Singletons
         ui/theme/Theme.qml
@@ -100,7 +104,7 @@ endif()
 
 # Link against dependencies
 target_link_libraries(GHD_Launcher
-    PRIVATE Qt6::Quick Qt6::Sql Qt6::Core
+    PRIVATE Qt6::Quick Qt6::Sql Qt6::Core Qt6::Network
 )
 
 # Define default install dir for bin and lib files (cross-platform)

@@ -5,6 +5,7 @@
 
 #include "gamemanager.h"
 #include "sqliterepository.h"
+#include "coverdownloader.h"
 
 int main(int argc, char *argv[])
 {
@@ -16,6 +17,7 @@ int main(int argc, char *argv[])
     // Register GameManager as a QML type
     qmlRegisterType<GameManager>("ghd_game_launcher", 1, 0, "GameManager");
     qmlRegisterType<Game>("ghd_game_launcher", 1, 0, "Game");
+    qmlRegisterType<CoverDownloader>("ghd_game_launcher", 1, 0, "CoverDownloader");
 
     // Create the GameRepository (Sqlite Implementation)
     SQLiteRepository repo("games.db");
