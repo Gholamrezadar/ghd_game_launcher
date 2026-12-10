@@ -8,16 +8,23 @@ ApplicationWindow {
 
     property string gameName: ""
     property var candidates: []
-    property bool busy: false
-    property int selectedIndex: -1
+    property bool loading: false
+    property bool downloading: false
+    property int loadedImages: 0
+    property int failedImages: 0
     property string errorText: ""
+
+    readonly property bool imagesReady: candidates.length > 0
+                                         && (loadedImages + failedImages) >= candidates.length
+    readonly property int gridColumns: candidates.length === 4 ? 2
+                                                                : Math.max(1, candidates.length)
 
     signal coverChosen(string path)
 
     width: 760
-    height: 640
+    height: 720
     minimumWidth: 620
-    minimumHeight: 500
+    minimumHeight: 520
     visible: false
     title: "Auto Cover"
     color: "#1b1b1b"
@@ -27,9 +34,11 @@ ApplicationWindow {
     function openWith(name) {
         gameName = name
         candidates = []
-        selectedIndex = -1
+        loadedImages = 0
+        failedImages = 0
         errorText = ""
-        busy = true
+        loading = true
+        downloading = false
         statusLabel.text = "Searching for '" + gameName + "'..."
 
         if (transientParent) {
@@ -43,13 +52,36 @@ ApplicationWindow {
 
     function searchAgain() {
         candidates = []
-        selectedIndex = -1
+        loadedImages = 0
+        failedImages = 0
         errorText = ""
-        busy = true
+        loading = true
+        downloading = false
+        statusLabel.text = "Searching for '" + gameName + "'..."
         downloader.search(gameName)
     }
 
+    function forceImagesReady() {
+        if (!imagesReady && candidates.length > 0)
+            failedImages = candidates.length
+    }
+
+    onImagesReadyChanged: {
+        if (imagesReady) {
+            previewTimeout.stop()
+            loading = false
+            statusLabel.text = ""
+        }
+    }
+
     onClosing: downloader.cancel()
+
+    Timer {
+        id: previewTimeout
+        interval: 20000
+        repeat: false
+        onTriggered: root.forceImagesReady()
+    }
 
     CoverDownloader {
         id: downloader
@@ -64,24 +96,27 @@ ApplicationWindow {
 
         function onSearchFinished(list) {
             root.candidates = list
-            root.busy = false
+            root.loadedImages = 0
+            root.failedImages = 0
             root.errorText = ""
-            statusLabel.text = "Pick a cover, or cancel."
+            root.loading = true
+            statusLabel.text = "Loading cover previews..."
+            previewTimeout.restart()
         }
 
         function onSearchFailed(message) {
-            root.busy = false
+            root.loading = false
             root.errorText = message
         }
 
         function onCoverReady(path) {
-            root.busy = false
+            root.downloading = false
             root.coverChosen(path)
             root.close()
         }
 
         function onCoverFailed(message) {
-            root.busy = false
+            root.downloading = false
             root.errorText = message
         }
     }
@@ -91,99 +126,156 @@ ApplicationWindow {
         anchors.margins: 22
         spacing: 12
 
-        Label {
-            text: "Auto Cover"
-            color: "#ffffff"
-            font.pixelSize: 20
-            font.bold: true
-        }
-
-        Label {
-            id: statusLabel
-            text: ""
-            color: "#b8b8b8"
-            font.pixelSize: 13
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
-        }
-
-        BusyIndicator {
-            running: root.busy
-            visible: root.busy
-            Layout.alignment: Qt.AlignHCenter
-        }
-
-        Label {
-            visible: root.errorText !== ""
-            text: root.errorText
-            color: "#e74c3c"
-            font.pixelSize: 13
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
-        }
-
-        RowLayout {
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 18
 
-            Repeater {
-                model: root.candidates
+            GridLayout {
+                id: candidateGrid
+                anchors.centerIn: parent
+                columns: root.gridColumns
+                rowSpacing: 14
+                columnSpacing: 14
+                visible: root.candidates.length > 0
+                opacity: root.imagesReady ? 1.0 : 0.0
+                Behavior on opacity { NumberAnimation { duration: 200 } }
 
-                delegate: Rectangle {
-                    id: card
-                    Layout.preferredWidth: 208
-                    Layout.preferredHeight: 350
-                    radius: 8
-                    color: "#242424"
-                    border.width: mouse.containsMouse || root.selectedIndex === index ? 2 : 1
-                    border.color: root.selectedIndex === index
-                                  ? "#3498db"
-                                  : (mouse.containsMouse ? "#666666" : "#3a3a3a")
-                    clip: true
+                Repeater {
+                    model: root.candidates
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 6
+                    delegate: Rectangle {
+                        id: card
+                        Layout.preferredWidth: Theme.gridViewCardWidth
+                        Layout.preferredHeight: Theme.gridViewCardHeight
+                        radius: Theme.gridViewCardRadius
+                        color: Theme.gridViewCardColor
+                        clip: true
 
-                        Image {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
+                        property bool counted: false
+
+                        RoundedImage {
+                            id: posterImage
+                            anchors.fill: parent
                             source: modelData.imageUrl
-                            fillMode: Image.PreserveAspectFit
+                            fillMode: Image.PreserveAspectCrop
+                            radius: Theme.gridViewCardRadius
                             asynchronous: true
-                            cache: false
                             sourceSize.width: 400
-                            sourceSize.height: 580
+                            sourceSize.height: 600
+                            onStatusChanged: card.countStatus(posterImage.status)
                         }
 
-                        Label {
-                            Layout.fillWidth: true
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.gridViewCardRadius
+                            color: "#222222"
+                            visible: posterImage.status === Image.Error
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "No preview"
+                                color: "#666666"
+                                font.pixelSize: 14
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: Theme.gridViewCardRadius
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: "transparent" }
+                                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.9) }
+                            }
+                            opacity: mouse.containsMouse ? 1.0 : 0.8
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                        }
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 12
                             text: modelData.title
-                            color: "#dddddd"
-                            font.pixelSize: 12
-                            horizontalAlignment: Text.AlignHCenter
+                            font.pixelSize: Theme.gridViewCardTitleSize
+                            font.bold: true
+                            color: Theme.gridViewCardTitleColor
                             elide: Text.ElideRight
+                            maximumLineCount: 2
+                            wrapMode: Text.Wrap
                         }
-                    }
 
-                    MouseArea {
-                        id: mouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        enabled: !root.busy
-                        onClicked: {
-                            root.selectedIndex = index
-                            root.errorText = ""
-                            root.busy = true
-                            downloader.download(index)
+                        MouseArea {
+                            id: mouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: !root.loading && !root.downloading
+                            onClicked: {
+                                root.errorText = ""
+                                root.downloading = true
+                                downloader.download(index)
+                            }
+                        }
+
+                        Component.onCompleted: countStatus(posterImage.status)
+
+                        function countStatus(status) {
+                            if (counted)
+                                return
+                            if (status === Image.Ready || status === Image.Error) {
+                                counted = true
+                                if (status === Image.Ready)
+                                    root.loadedImages += 1
+                                else
+                                    root.failedImages += 1
+                            }
                         }
                     }
                 }
             }
+
+            BusyIndicator {
+                z: 10
+                anchors.centerIn: parent
+                running: root.loading
+                visible: root.loading
+            }
+
+            Label {
+                id: statusLabel
+                z: 10
+                anchors.top: parent.verticalCenter
+                anchors.topMargin: 46
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width, 560)
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                color: "#b8b8b8"
+                font.pixelSize: 13
+                visible: root.loading
+            }
+
+            Label {
+                z: 10
+                anchors.centerIn: parent
+                width: Math.min(parent.width, 560)
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: root.errorText
+                color: "#e74c3c"
+                font.pixelSize: 14
+                visible: !root.loading && !root.imagesReady && root.errorText !== ""
+            }
+        }
+
+        Label {
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            text: root.errorText
+            color: "#e74c3c"
+            font.pixelSize: 13
+            visible: root.imagesReady && root.errorText !== ""
         }
 
         RowLayout {
@@ -191,8 +283,8 @@ ApplicationWindow {
             spacing: 10
 
             GHDButton {
-                visible: !root.busy && root.candidates.length === 0
-                         && root.errorText !== ""
+                visible: !root.loading && !root.downloading
+                         && root.candidates.length === 0 && root.errorText !== ""
                 text: "Try Again"
                 backgroundColor: "#3498db"
                 backgroundColorHovered: "#2980b9"
@@ -202,6 +294,20 @@ ApplicationWindow {
             }
 
             Item { Layout.fillWidth: true }
+
+            BusyIndicator {
+                Layout.preferredWidth: 22
+                Layout.preferredHeight: 22
+                running: root.downloading
+                visible: root.downloading
+            }
+
+            Label {
+                text: "Downloading cover..."
+                color: "#b8b8b8"
+                font.pixelSize: 13
+                visible: root.downloading
+            }
 
             GHDButton {
                 text: "Cancel"

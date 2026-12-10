@@ -24,7 +24,7 @@ namespace {
 const char *kApi = "https://en.wikipedia.org/w/api.php";
 const char *kUserAgent = "GHD-CoverTool/0.1 (personal game launcher cover-art prototype)";
 constexpr int kRequestDelayMs = 900;
-constexpr int kMaxCandidates = 3;
+constexpr int kMaxCandidates = 4;
 constexpr int kMaxPageAttempts = 6;
 constexpr int kThumbWidth = 700;
 

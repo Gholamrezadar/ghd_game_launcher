@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file>icons/favicon.ico</file>
         <file>icons/icon_list_view.svg</file>
         <file>icons/icon_grid_view.svg</file>
         <file>icons/icon_grid_view_outline.svg</file>

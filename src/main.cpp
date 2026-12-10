@@ -1,4 +1,5 @@
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QSurfaceFormat>
@@ -11,6 +12,7 @@ int main(int argc, char *argv[])
 {
 
     QGuiApplication app(argc, argv);
+    app.setWindowIcon(QIcon(":/icons/favicon.ico"));
 
     QQmlApplicationEngine engine;
 

@@ -190,6 +190,23 @@ ApplicationWindow {
                     textColor: "#ffffff"
                     onClicked: coverDialog.open()
                 }
+                GHDButton {
+                    text: "Auto"
+                    Layout.preferredWidth: 64
+                    backgroundColor:        '#2c2c2c'
+                    backgroundColorHovered: '#636363'
+                    backgroundColorPressed: '#2e2e2e'
+                    textColor: "#ffffff"
+                    onClicked: {
+                        const name = nameInput.text.trim()
+                        if (name === "") {
+                            errorLabel.text = "Enter a name first so we can search for a cover."
+                            return
+                        }
+                        errorLabel.text = ""
+                        coverPicker.openWith(name)
+                    }
+                }
             }
 
             // ── Total Playtime ────────────────────────────────────────────────────
@@ -350,6 +367,15 @@ ApplicationWindow {
             id: coverDialog
             title: "Select a Cover Image"
             onAccepted: coverInput.text = coverDialog.selectedFile
+        }
+
+        CoverPickerPopup {
+            id: coverPicker
+            transientParent: window
+            onCoverChosen: function(path) {
+                coverInput.text = path
+                errorLabel.text = ""
+            }
         }
     }
 }
