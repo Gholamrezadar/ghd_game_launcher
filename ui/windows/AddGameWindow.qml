@@ -14,6 +14,8 @@ ApplicationWindow {
     visible: true
     title: "Add New Game"
 
+    Component.onCompleted: nameInput.forceActiveFocus()
+
     Rectangle {
         anchors.fill: parent
         color: Theme.backgroundColor

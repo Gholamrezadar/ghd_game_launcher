@@ -18,13 +18,14 @@ ApplicationWindow {
                                          && (loadedImages + failedImages) >= candidates.length
     readonly property int gridColumns: candidates.length === 4 ? 2
                                                                 : Math.max(1, candidates.length)
+    readonly property bool twoRows: candidates.length === 4
 
     signal coverChosen(string path)
 
-    width: 760
-    height: 720
-    minimumWidth: 620
-    minimumHeight: 520
+    width: 680
+    height: twoRows ? 760 : 620
+    minimumWidth: 520
+    minimumHeight: 480
     visible: false
     title: "Auto Cover"
     color: "#1b1b1b"

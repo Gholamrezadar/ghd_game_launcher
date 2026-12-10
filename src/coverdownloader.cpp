@@ -681,7 +681,7 @@ void CoverDownloader::startNextPage()
 
     m_currentPageTitle = m_pages.at(m_pageAttempt).title;
     m_pageAttempt++;
-    emit statusChanged(tr("Looking for candidate %1...").arg(m_pageAttempt));
+    emit statusChanged(tr("Checking candidate %1...").arg(m_pageAttempt));
 
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("action"), QStringLiteral("parse"));

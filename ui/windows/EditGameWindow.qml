@@ -31,6 +31,7 @@ ApplicationWindow {
         nameInput.text  = game.name     ?? ""
         exeInput.text   = game.exePath  ?? ""
         coverInput.text = game.posterUrl ?? ""
+        nameInput.forceActiveFocus()
     }
 
     // Convert 1h20m30s -> seconds

@@ -24,6 +24,10 @@ Yearly playtime heatmap above a daily hours-of-day heatmap, with year picker, co
 ![Add game window](demos/add_game.png)
 Name, executable and cover image fields with file browsers.
 
+### Auto cover download
+![Auto cover download](demos/auto_cover_download.png)
+Search Wikipedia from the Add/Edit game window, preview candidate covers, and pick one to save locally.
+
 ### Sessions
 ![Session viewer](demos/sessions_list.png)
 Per-game list of every session with start time and duration.
@@ -38,10 +42,11 @@ Per-game list of every session with start time and duration.
 - Yearly and daily playtime heatmaps
 - Grayscale posters for uninstalled games
 - Sessions List Viewer
+- Auto cover download from Wikipedia
 
 ## TODO
 
-- [ ] Auto download covers (couldn't find a reliable source)
+- [x] Auto download covers (Wikipedia)
 - [ ] Batch game add (read a JSON file?)
 - [ ] Export/Import
 - [x] Session List View
