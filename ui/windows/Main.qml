@@ -7,7 +7,7 @@ import "../theme"
 
 ApplicationWindow {
     id: window
-    title: "GHD Launcher l"
+    title: "GHD Launcher"
     visible: true
     width: 1120
     height: 700

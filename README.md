@@ -2,11 +2,31 @@
 
 An offline launcher for Games and Applications made with Qt and QML.
 
-![demo_grid](demos/grid_view_demo.png)
+## Screenshots
 
-![demo_list_chart](demos/list_view_demo_chart.png)
+### Grid view
+![Grid view](demos/grid_view.png)
+Poster grid with search and sorting. Uninstalled games show grayscale posters; hover a card for details plus session/edit buttons.
 
-![demo_sessions](demos/SessionsList.png)
+### List view (line chart)
+![List view with line charts](demos/list_view_line.png)
+Full-width cards with poster, hours and a recent-activity line chart, plus session count and played/added dates.
+
+### List view (bar chart)
+![List view with bar charts](demos/list_view_bar.png)
+Same list layout with the activity chart shown as bars; the header button switches chart modes.
+
+### Heatmap
+![Yearly and daily heatmap](demos/heatmap_view.png)
+Yearly playtime heatmap above a daily hours-of-day heatmap, with year picker, cover thumbnails and hover tooltips.
+
+### Add game
+![Add game window](demos/add_game.png)
+Name, executable and cover image fields with file browsers.
+
+### Sessions
+![Session viewer](demos/sessions_list.png)
+Per-game list of every session with start time and duration.
 
 ## Features
 
@@ -14,7 +34,9 @@ An offline launcher for Games and Applications made with Qt and QML.
 - Grid/List view
 - Search
 - Sorting based on Hours Played, Last Played and install date
-- Recent activity chart
+- Recent activity chart (line or bar)
+- Yearly and daily playtime heatmaps
+- Grayscale posters for uninstalled games
 - Sessions List Viewer
 
 ## TODO
