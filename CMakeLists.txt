@@ -65,6 +65,7 @@ qt_add_qml_module(GHD_Launcher
         ui/windows/AddGameWindow.qml
         ui/windows/EditGameWindow.qml
         ui/windows/SessionsListWindow.qml
+        ui/windows/SettingsWindow.qml
 
         # Components
         ui/components/RoundedImage.qml

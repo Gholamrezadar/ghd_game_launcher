@@ -51,6 +51,10 @@ public:
     // Hourly play distribution (all games)
     QVariantList getHourlyPlayDistribution(int year) const override;
 
+    // Full library backup / restore as JSON
+    QJsonObject exportData() const override;
+    void importData(const QJsonObject &data) override;
+
 private:
     QSqlDatabase m_db;
 

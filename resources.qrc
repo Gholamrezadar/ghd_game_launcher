@@ -17,6 +17,7 @@
         <file>icons/icon_chart_line.svg</file>
         <file>icons/icon_chart_bar.svg</file>
         <file>icons/icon_heatmap.svg</file>
+        <file>icons/icon_settings.svg</file>
         <file>ui/components/SessionCard.qml</file>
     </qresource>
 </RCC>

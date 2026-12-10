@@ -199,6 +199,25 @@ Rectangle {
                 }
             }
 
+            // Settings Button
+            GHDToolButton {
+                toolTipText: "Settings"
+                iconName: "settings"
+                iconSource: "qrc:/icons/icon_settings.svg"
+                iconColor: Theme.toolButtonIconColor
+                iconColorPressed: Theme.toolButtonPressedColor
+                iconColorHovered: Theme.toolButtonHoveredColor
+                onClicked: {
+                    var component = Qt.createComponent("../windows/SettingsWindow.qml")
+                    if (component.status === Component.Ready) {
+                        var win = component.createObject(null, {
+                                                             "visible": true
+                                                         })
+                        win.show()
+                    }
+                }
+            }
+
             // Add Button
             GHDToolButton {
                 toolTipText: "Add Game"

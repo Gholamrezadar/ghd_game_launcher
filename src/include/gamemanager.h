@@ -62,6 +62,12 @@ public:
 
     Q_INVOKABLE void setCurrentGame(const QString &name);
 
+    // Backup / restore the whole library as JSON. Returns "" on success,
+    // otherwise a human-readable error message.
+    Q_INVOKABLE QString exportData(const QString &path);
+    Q_INVOKABLE QString importData(const QString &path);
+    Q_INVOKABLE QString suggestedExportFilePath() const;
+
     // Getters for properties
     QVariantList games() const;
     QVariantList displayGames() const;

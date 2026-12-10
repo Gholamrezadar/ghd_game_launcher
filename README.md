@@ -48,7 +48,7 @@ Per-game list of every session with start time and duration.
 
 - [x] Auto download covers (Wikipedia)
 - [ ] Batch game add (read a JSON file?)
-- [ ] Export/Import
+- [x] Export/Import
 - [x] Session List View
 - [x] Minor glitches (switching between sort modes, etc.)
 - [x] Recent activity chart in the list view

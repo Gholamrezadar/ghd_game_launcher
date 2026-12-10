@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QVector>
+#include <QJsonObject>
 #include "game.h"
 
 /*
@@ -49,4 +50,8 @@ public:
 
     // Hourly play distribution (all games aggregated per hour of the day)
     virtual QVariantList getHourlyPlayDistribution(int year) const = 0;
+
+    // Backup / restore of the full library (games + sessions) as JSON
+    virtual QJsonObject exportData() const = 0;
+    virtual void importData(const QJsonObject &data) = 0;
 };

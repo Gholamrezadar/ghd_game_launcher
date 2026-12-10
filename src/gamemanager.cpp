@@ -3,8 +3,22 @@
 #include <QDebug>
 #include <QVariantMap>
 #include <QFileInfo>
+#include <QFile>
+#include <QDir>
+#include <QStandardPaths>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QUrl>
 #include <random>
+
+// Accept either a plain filesystem path or a file:/// URL (as returned by
+// QML's FileDialog.selectedFile) and turn it into a local path.
+static QString resolvedFilePath(const QString &raw)
+{
+    if (raw.startsWith("file:", Qt::CaseInsensitive))
+        return QUrl(raw).toLocalFile();
+    return raw;
+}
 
 // Executables are stored as file:/// URLs (or plain paths); strip the scheme
 // and decode any percent-encoding so QFileInfo sees a real filesystem path.
@@ -459,4 +473,64 @@ void GameManager::setCurrentGame(const QString &name) {
     // Also update currentGameSessions
     m_currentGameSessions = getGameSessions(m_currentGame);
     emit currentGameSessionsChanged();
+}
+
+// A suggested, timestamped export filename in the user's Documents folder.
+QString GameManager::suggestedExportFilePath() const
+{
+    QString dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (dir.isEmpty())
+        dir = QStandardPaths::writableLocation(QStandardPaths::HomeLocation);
+
+    const QString stamp = QDateTime::currentDateTime().toString("yyyy-MM-dd HH-mm-ss");
+    const QString name = QString("GHD Launcher Export %1.json").arg(stamp);
+    return QUrl::fromLocalFile(QDir(dir).filePath(name)).toString();
+}
+
+// Export the whole library (games + sessions) to a JSON file.
+QString GameManager::exportData(const QString &path)
+{
+    const QString filePath = resolvedFilePath(path);
+    if (filePath.isEmpty())
+        return "No export path was given.";
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return "Could not open file for writing: " + file.errorString();
+
+    const QJsonObject data = m_repository->exportData();
+    file.write(QJsonDocument(data).toJson(QJsonDocument::Indented));
+    file.close();
+    return QString();
+}
+
+// Import a previously exported JSON file. Games with the same name are
+// overwritten (including their sessions); everything else is added.
+QString GameManager::importData(const QString &path)
+{
+    const QString filePath = resolvedFilePath(path);
+    if (filePath.isEmpty())
+        return "No import path was given.";
+
+    QFile file(filePath);
+    if (!file.open(QIODevice::ReadOnly))
+        return "Could not open file for reading: " + file.errorString();
+
+    QJsonParseError parseError;
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parseError);
+    file.close();
+
+    if (parseError.error != QJsonParseError::NoError)
+        return "Invalid JSON: " + parseError.errorString();
+    if (!doc.isObject())
+        return "Invalid backup file: expected a JSON object.";
+
+    m_repository->importData(doc.object());
+
+    // Reload the in-memory library from the restored data.
+    m_games = m_repository->loadGames();
+    refreshInstalledCache();
+    emit gamesChanged();
+
+    return QString();
 }

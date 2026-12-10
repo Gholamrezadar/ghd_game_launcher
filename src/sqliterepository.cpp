@@ -5,7 +5,11 @@
 #include <QDateTime>
 #include <QTime>
 #include <QSet>
+#include <QHash>
 #include <QDebug>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <algorithm>
 
 SQLiteRepository::SQLiteRepository(const QString &dbPath)
@@ -609,4 +613,149 @@ QVariantList SQLiteRepository::getSessions(const QString &gameName) const {
     qDebug() << "Retrieved" << sessions.size() << "sessions for game:" << gameName;
 
     return sessions;
+}
+
+// Convert a DB integer column to JSON, preserving NULL as JSON null.
+static QJsonValue dbToJson(const QVariant &v)
+{
+    if (!v.isValid() || v.isNull())
+        return QJsonValue(QJsonValue::Null);
+    return QJsonValue(v.toLongLong());
+}
+
+// Convert a JSON value back to a DB bind value, preserving null.
+static QVariant jsonToDb(const QJsonValue &v)
+{
+    if (v.isNull() || v.isUndefined())
+        return QVariant();
+    return QVariant(v.toVariant().toLongLong());
+}
+
+QJsonObject SQLiteRepository::exportData() const
+{
+    QJsonObject root;
+
+    QJsonArray games;
+    QSqlQuery gameQuery(m_db);
+    if (gameQuery.exec(R"(SELECT name, executable_path, poster_url, date_added, total_playtime_sec, last_played
+                          FROM games ORDER BY name)")) {
+        while (gameQuery.next()) {
+            QJsonObject o;
+            o["name"] = gameQuery.value(0).toString();
+            o["executable_path"] = gameQuery.value(1).toString();
+            o["poster_url"] = gameQuery.value(2).toString();
+            o["date_added"] = dbToJson(gameQuery.value(3));
+            o["total_playtime_sec"] = gameQuery.value(4).toLongLong();
+            o["last_played"] = dbToJson(gameQuery.value(5));
+            games.append(o);
+        }
+    } else {
+        qCritical() << "Export games query failed:" << gameQuery.lastError().text();
+    }
+    root["games"] = games;
+
+    QJsonArray sessions;
+    QSqlQuery sessionQuery(m_db);
+    if (sessionQuery.exec(R"(SELECT g.name, s.start_time, s.end_time, s.duration_sec
+                             FROM sessions s JOIN games g ON g.id = s.game_id
+                             ORDER BY g.name, s.start_time, s.id)")) {
+        while (sessionQuery.next()) {
+            QJsonObject o;
+            o["game"] = sessionQuery.value(0).toString();
+            o["start_time"] = sessionQuery.value(1).toLongLong();
+            o["end_time"] = dbToJson(sessionQuery.value(2));
+            o["duration_sec"] = dbToJson(sessionQuery.value(3));
+            sessions.append(o);
+        }
+    } else {
+        qCritical() << "Export sessions query failed:" << sessionQuery.lastError().text();
+    }
+    root["sessions"] = sessions;
+
+    return root;
+}
+
+void SQLiteRepository::importData(const QJsonObject &data)
+{
+    if (!m_db.transaction())
+        qCritical() << "Import: failed to start transaction:" << m_db.lastError().text();
+
+    // Existing game name -> id (used to detect overwrites).
+    QHash<QString, int> idByName;
+    QSqlQuery existing(m_db);
+    if (existing.exec("SELECT id, name FROM games")) {
+        while (existing.next())
+            idByName.insert(existing.value(1).toString(), existing.value(0).toInt());
+    }
+
+    for (const QJsonValue &v : data.value("games").toArray()) {
+        const QJsonObject o = v.toObject();
+        const QString name = o.value("name").toString();
+        if (name.isEmpty())
+            continue;
+
+        const QString exe = o.value("executable_path").toString();
+        const QString poster = o.value("poster_url").toString();
+        const QVariant dateAdded = jsonToDb(o.value("date_added"));
+        const qint64 playtime = o.value("total_playtime_sec").toVariant().toLongLong();
+        const QVariant lastPlayed = jsonToDb(o.value("last_played"));
+
+        if (idByName.contains(name)) {
+            const int id = idByName.value(name);
+
+            QSqlQuery update;
+            update.prepare("UPDATE games SET executable_path = ?, poster_url = ?, date_added = ?, "
+                           "total_playtime_sec = ?, last_played = ? WHERE id = ?");
+            update.addBindValue(exe);
+            update.addBindValue(poster);
+            update.addBindValue(dateAdded);
+            update.addBindValue(playtime);
+            update.addBindValue(lastPlayed);
+            update.addBindValue(id);
+            if (!update.exec())
+                qCritical() << "Import: failed to overwrite game" << name << update.lastError().text();
+
+            // Overwrite means the imported sessions replace any existing ones.
+            QSqlQuery del;
+            del.prepare("DELETE FROM sessions WHERE game_id = ?");
+            del.addBindValue(id);
+            if (!del.exec())
+                qCritical() << "Import: failed to clear sessions for" << name << del.lastError().text();
+        } else {
+            QSqlQuery insert;
+            insert.prepare("INSERT INTO games (name, executable_path, poster_url, date_added, "
+                           "total_playtime_sec, last_played) VALUES (?, ?, ?, ?, ?, ?)");
+            insert.addBindValue(name);
+            insert.addBindValue(exe);
+            insert.addBindValue(poster);
+            insert.addBindValue(dateAdded);
+            insert.addBindValue(playtime);
+            insert.addBindValue(lastPlayed);
+            if (!insert.exec()) {
+                qCritical() << "Import: failed to insert game" << name << insert.lastError().text();
+                continue;
+            }
+            idByName.insert(name, insert.lastInsertId().toInt());
+        }
+    }
+
+    for (const QJsonValue &v : data.value("sessions").toArray()) {
+        const QJsonObject o = v.toObject();
+        const QString name = o.value("game").toString();
+        if (!idByName.contains(name))
+            continue;
+
+        QSqlQuery insert;
+        insert.prepare("INSERT INTO sessions (game_id, start_time, end_time, duration_sec) "
+                       "VALUES (?, ?, ?, ?)");
+        insert.addBindValue(idByName.value(name));
+        insert.addBindValue(o.value("start_time").toVariant().toLongLong());
+        insert.addBindValue(jsonToDb(o.value("end_time")));
+        insert.addBindValue(jsonToDb(o.value("duration_sec")));
+        if (!insert.exec())
+            qCritical() << "Import: failed to insert session for" << name << insert.lastError().text();
+    }
+
+    if (!m_db.commit())
+        qCritical() << "Import: failed to commit:" << m_db.lastError().text();
 }
