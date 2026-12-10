@@ -333,7 +333,7 @@ Item {
 
     // ── Subtle title (top-left) ───────────────────────────────────────────────
     Text {
-        x: root.marginLeft
+        x: canvas._layout ? Math.max(root.marginLeft, canvas._layout.originX) : root.marginLeft
         y: 0
         z: 5
         visible: root.title !== ""
