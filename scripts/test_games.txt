@@ -1,0 +1,37 @@
+# One game name per line. Blank lines and # comments are ignored.
+# Run: python scripts/auto_download_cover.py --file scripts/test_games.txt
+#
+# Straightforward, free box art on Commons.
+Celeste
+Cuphead
+Dead Cells
+Portal 2
+The Witness
+
+# Year in the name -> God of War (2018 video game).
+God of War 2018
+
+# Arabic vs Roman numerals: Hades 2 -> Hades II, Hades I -> first game.
+Hades 2
+Hades I
+
+# Colon / subtitle differences.
+Hollow Knight Silksong
+Sekiro Shadows Die Twice
+Clair Obscur Expedition 33
+The Rogue Prince of Persia
+Metal Gear Solid Delta
+
+# Different title wording: 12 Minutes -> Twelve Minutes.
+12 Minutes
+
+# Alias: Resident Evil Biohazard -> Resident Evil 7: Biohazard.
+Resident Evil Biohazard
+
+# Ambiguous / franchise vs first installment.
+Uncharted
+The Last of Us
+
+# Newer titles, cover likely non-free (infobox parse is required).
+Order of the Sinking Star
+Silent Hill f

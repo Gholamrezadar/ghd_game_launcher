@@ -83,3 +83,8 @@ CMakeLists.txt.user*
 temp/
 .cache
 deploy/
+
+# Cover downloader prototype
+scripts/output/
+scripts/output_raw/
+scripts/.cache/
